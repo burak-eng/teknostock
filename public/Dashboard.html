@@ -1,0 +1,352 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Yönetim Paneli | TeknoStock V1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { background-color: #eef2f6; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+        
+        #sidebar-wrapper { min-height: 100vh; width: 260px; background: linear-gradient(180deg, #2c3e50 0%, #000000 100%); position: fixed; top: 0; left: 0; z-index: 1000; }
+        #sidebar-wrapper .list-group-item { background: transparent; color: #adb5bd; border: none; padding: 16px 25px; transition: 0.3s; display: flex; align-items: center; font-size: 1rem; }
+        #sidebar-wrapper .list-group-item:hover { background: rgba(255,255,255,0.1); color: #fff; transform: translateX(5px); }
+        #sidebar-wrapper .active { color: #fff; background: rgba(255,255,255,0.15); border-left: 4px solid #3498db; }
+        #sidebar-wrapper .sidebar-heading { padding: 1.5rem; text-align: center; }
+
+        #page-content-wrapper { margin-left: 260px; padding: 20px 25px; width: calc(100% - 260px); }
+
+        .stat-card { background: white; border-radius: 8px; padding: 12px 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); border-left: 4px solid #ccc; position: relative; }
+        .border-ciro { border-left-color: #3b82f6; }
+        .border-gider { border-left-color: #ef4444; }
+        .border-kar { border-left-color: #10b981; }
+        .border-satis { border-left-color: #f59e0b; }
+        .badge-today { position: absolute; bottom: 10px; right: 10px; font-size: 0.7rem; background-color: #f0fdf4; color: #16a34a; padding: 3px 8px; border-radius: 12px; border: 1px solid #bbf7d0; font-weight: bold;}
+
+        .chart-box { background: white; border-radius: 8px; padding: 12px 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); height: 100%; display: flex; flex-direction: column; border-top: 3px solid #e2e8f0; }
+        .chart-header { font-weight: 700; font-size: 0.85rem; margin-bottom: 5px; color: #334155; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
+        
+        .chart-container { position: relative; flex-grow: 1; min-height: 180px; width: 100%; }
+        
+        /* 💡 GELİŞMİŞ İPUCU STİLİ */
+        .chart-insight { background-color: #fcf8e3; border-radius: 6px; padding: 10px 12px; font-size: 0.75rem; font-weight: 500; color: #5c4f14; margin-top: 10px; display: flex; align-items: flex-start; gap: 10px; border-left: 4px solid #f59e0b; line-height: 1.4; }
+        .chart-insight i { color: #f59e0b; font-size: 1rem; margin-top: 2px;}
+
+        .target-box { background: linear-gradient(45deg, #0f172a 0%, #1e293b 100%); color: white; border-radius: 8px; padding: 10px 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .filter-btn { border-radius: 8px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600; }
+        
+        .liste-eleman { padding: 0.4rem 0.5rem; font-size: 0.75rem; border-color: #f8f9fa; border-left: none; border-right: none; border-top: none; background: transparent;}
+        .table-sm td, .table-sm th { padding: 0.3rem; font-size: 0.75rem; vertical-align: middle; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar-wrapper">
+    <div class="sidebar-heading text-center py-4">
+        <h4 class="fw-bold text-white mb-0" style="letter-spacing: 1px;">
+            <i class="fas fa-microchip me-2"></i>TeknoStock <span class="badge bg-danger text-white small" style="font-size: 10px; vertical-align: top;">V1</span>
+        </h4>
+    </div>
+    <div class="list-group list-group-flush pt-3">
+        <a href="dashboard.html" class="list-group-item list-group-item-action active"><i class="fas fa-chart-pie me-3"></i>Özet Rapor</a>
+        <a href="pos.html" class="list-group-item list-group-item-action"><i class="fas fa-cash-register me-3"></i>Satış Ekranı (POS)</a>
+        <a href="index.html" class="list-group-item list-group-item-action"><i class="fas fa-box me-3"></i>Ürün Yönetimi</a>
+        <a href="alim.html" class="list-group-item list-group-item-action"><i class="fas fa-hand-holding-usd me-3"></i>Cihaz Alım (Takas)</a>
+        <a href="servis.html" class="list-group-item list-group-item-action"><i class="fas fa-tools me-3"></i>Teknik Servis</a>
+        <a href="satislar.html" class="list-group-item list-group-item-action"><i class="fas fa-history me-3"></i>Satış Geçmişi</a>
+        <a href="giderler.html" class="list-group-item list-group-item-action"><i class="fas fa-wallet me-3"></i>Giderler</a>
+        <a href="#" onclick="cikisYap()" class="list-group-item list-group-item-action text-danger mt-5"><i class="fas fa-power-off me-3"></i>Çıkış Yap</a>
+    </div>
+</div>
+
+<div id="page-content-wrapper">
+    
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="text-dark fw-bold mb-0">📊 Veri ve Aksiyon Paneli</h5>
+        <div class="d-flex gap-2 bg-white p-1 rounded shadow-sm border align-items-center">
+            <button class="btn btn-outline-primary filter-btn" onclick="hizliFiltre('bugun')">Bugün</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="hizliFiltre('buay')">Bu Ay</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="hizliFiltre('3ay')">3 Ay</button>
+            <button class="btn btn-outline-primary filter-btn" onclick="hizliFiltre('6ay')">6 Ay</button>
+            <button class="btn btn-outline-secondary filter-btn" onclick="document.getElementById('ozel-tarih-kutusu').classList.toggle('d-none'); document.getElementById('ozel-tarih-kutusu').classList.toggle('d-flex');"><i class="fas fa-calendar"></i> Özel</button>
+            <button class="btn btn-danger filter-btn px-2" onclick="filtreTemizle()" title="Tümü"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <div id="ozel-tarih-kutusu" class="bg-white p-2 rounded shadow-sm d-none gap-2 align-items-center border mb-2" style="max-width: 380px; margin-left: auto;">
+        <input type="date" id="tarih-bas" class="form-control form-control-sm border-0 bg-light">
+        <span class="text-muted">-</span>
+        <input type="date" id="tarih-bit" class="form-control form-control-sm border-0 bg-light">
+        <button class="btn btn-success btn-sm px-3" onclick="tumVerileriYukle()"><i class="fas fa-check"></i></button>
+    </div>
+
+    <div class="target-box">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div><i class="fas fa-bullseye me-2 text-info"></i><span class="fw-bold text-white">Aylık Ciro Hedefi</span><small class="ms-2 opacity-75 text-light" style="cursor:pointer;" onclick="hedefBelirle()">(Hedefi Güncelle: <span id="hedef-tutar">100.000 ₺</span>)</small></div>
+            <h6 class="fw-bold mb-0 text-info" id="hedef-yuzde">%0</h6>
+        </div>
+        <div class="progress" style="height: 6px; background-color: rgba(255,255,255,0.1);"><div id="hedef-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" style="width: 0%;"></div></div>
+    </div>
+
+    <div class="row g-2 mb-3">
+        <div class="col-xl-3 col-md-6"><div class="stat-card border-ciro"><h6 class="text-muted text-uppercase mb-1" style="font-size: 0.7rem; font-weight: 800;">Seçili Ciro</h6><h4 class="fw-bold text-dark mb-0" id="txt-ciro">0.00 ₺</h4><div class="badge-today"><i class="fas fa-arrow-up"></i> Bugün: <span id="txt-bugun-ciro">0 ₺</span></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="stat-card border-gider"><h6 class="text-muted text-uppercase mb-1" style="font-size: 0.7rem; font-weight: 800;">Giderler</h6><h4 class="fw-bold text-dark mb-0" id="txt-gider">0.00 ₺</h4></div></div>
+        <div class="col-xl-3 col-md-6"><div class="stat-card border-kar"><h6 class="text-muted text-uppercase mb-1" style="font-size: 0.7rem; font-weight: 800;">Net Kâr</h6><h4 class="fw-bold text-dark mb-0" id="txt-kar">0.00 ₺</h4></div></div>
+        <div class="col-xl-3 col-md-6"><div class="stat-card border-satis"><h6 class="text-muted text-uppercase mb-1" style="font-size: 0.7rem; font-weight: 800;">Satış Adedi</h6><h4 class="fw-bold text-dark mb-0" id="txt-satis">0</h4><div class="badge-today text-primary border-primary" style="background-color: #e0f2fe;"><i class="fas fa-shopping-cart"></i> Bugün: <span id="txt-bugun-satis">0</span></div></div></div>
+    </div>
+
+    <div class="row g-2 mb-2">
+        <div class="col-lg-8">
+            <div class="chart-box" style="border-top-color: #3b82f6;">
+                <div class="chart-header"><span><i class="fas fa-chart-line me-2 text-primary"></i>Ciro Trendi Analizi</span></div>
+                <div class="chart-container"><canvas id="trendChart"></canvas></div>
+                <div class="chart-insight" id="insight-trend"><i class="fas fa-lightbulb"></i><span>Veri analiz ediliyor...</span></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box" style="border-top-color: #10b981;">
+                <div class="chart-header"><span><i class="fas fa-chart-pie me-2 text-success"></i>Ödeme Yöntemi Tercihleri</span></div>
+                <div class="chart-container"><canvas id="pastaChart"></canvas></div>
+                <div class="chart-insight" id="insight-pasta"><i class="fas fa-lightbulb"></i><span>Veri analiz ediliyor...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2 mb-2">
+        <div class="col-lg-4">
+            <div class="chart-box" style="border-top-color: #ef4444;">
+                <div class="chart-header"><span><i class="fas fa-heartbeat me-2 text-danger"></i>Sık Arızalanan Modeller</span></div>
+                <div class="chart-container"><canvas id="arizaChart"></canvas></div>
+                <div class="chart-insight" id="insight-ariza"><i class="fas fa-lightbulb"></i><span>Veri analiz ediliyor...</span></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box" style="border-top-color: #f59e0b;">
+                <div class="chart-header"><span><i class="fas fa-trophy me-2 text-warning"></i>En Çok Satan Ürünler</span></div>
+                <div class="chart-container"><canvas id="topUrunChart"></canvas></div>
+                <div class="chart-insight" id="insight-urun"><i class="fas fa-lightbulb"></i><span>Veri analiz ediliyor...</span></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box" style="border-top-color: #8b5cf6;">
+                <div class="chart-header"><span><i class="fas fa-wallet me-2" style="color:#8b5cf6;"></i>Gider Kategorileri</span></div>
+                <div class="chart-container"><canvas id="giderPolarChart"></canvas></div>
+                <div class="chart-insight" id="insight-gider"><i class="fas fa-lightbulb"></i><span>Veri analiz ediliyor...</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2">
+        <div class="col-lg-4">
+            <div class="chart-box" style="border-top-color: #64748b;">
+                <div class="chart-header"><span><i class="fas fa-receipt me-2 text-secondary"></i>Son İşlemler</span></div>
+                <div style="max-height: 150px; overflow-y: auto;">
+                    <table class="table table-sm table-hover mb-0">
+                        <tbody id="son-satislar"><tr><td colspan="2" class="text-center py-3 text-muted">Veri Yükleniyor...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box" style="border-top-color: #3b82f6;">
+                <div class="chart-header"><span><i class="fas fa-tools me-2 text-primary"></i>Teknik Servis Durumu</span></div>
+                <div style="max-height: 150px; overflow-y: auto;">
+                    <ul class="list-group list-group-flush" id="servis-durum-listesi"></ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="chart-box border-start border-danger border-4" style="border-top-color: transparent;">
+                <div class="chart-header text-danger mb-0 border-0"><span><i class="fas fa-exclamation-triangle me-1"></i>Acil Stok İhtiyacı</span></div>
+                <div style="max-height: 150px; overflow-y:auto;">
+                    <ul class="list-group list-group-flush" id="kritik-stok-listesi"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let chartTrend, chartPasta, chartTop, chartGider, chartAriza;
+
+    const kul = JSON.parse(localStorage.getItem('kullanici'));
+    if (!kul) window.location.href = 'login.html';
+    else document.getElementById("admin-ad").innerText = kul.ad || 'Yönetici';
+
+    document.addEventListener("DOMContentLoaded", () => { tumVerileriYukle(); });
+
+    function formatTarih(date) { return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().split('T')[0]; }
+
+    function hizliFiltre(tip) {
+        let bugun = new Date(), bas = new Date(), bit = new Date();
+        if (tip === 'bugun') bas = bugun;
+        if (tip === 'buay') bas = new Date(bugun.getFullYear(), bugun.getMonth(), 1);
+        if (tip === '3ay') bas.setMonth(bugun.getMonth() - 3);
+        if (tip === '6ay') bas.setMonth(bugun.getMonth() - 6);
+        document.getElementById('tarih-bas').value = formatTarih(bas); document.getElementById('tarih-bit').value = formatTarih(bit);
+        tumVerileriYukle();
+    }
+
+    function filtreTemizle() { document.getElementById('tarih-bas').value = ''; document.getElementById('tarih-bit').value = ''; tumVerileriYukle(); }
+    function getTarihParam() { const bas = document.getElementById('tarih-bas').value, bit = document.getElementById('tarih-bit').value; return (bas && bit) ? `?baslangic=${bas}&bitis=${bit}` : ''; }
+
+    async function tumVerileriYukle() {
+        const query = getTarihParam();
+        try {
+            const resRapor = await fetch('/api/rapor' + query);
+            const data = await resRapor.json();
+
+            document.getElementById("txt-ciro").innerText = parseFloat(data.ciro || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + " ₺";
+            document.getElementById("txt-gider").innerText = parseFloat(data.toplamGider || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + " ₺";
+            document.getElementById("txt-kar").innerText = parseFloat(data.netKar || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + " ₺";
+            document.getElementById("txt-satis").innerText = data.satisSayisi || 0;
+            document.getElementById("txt-bugun-ciro").innerText = parseFloat(data.bugunCiro || 0).toLocaleString('tr-TR') + " ₺";
+            document.getElementById("txt-bugun-satis").innerText = data.bugunSayi || 0;
+
+            hedefGuncelle(data.ciro || 0);
+
+            const tablo = document.getElementById("son-satislar");
+            tablo.innerHTML = "";
+            if (!data.sonSatislar || data.sonSatislar.length === 0) {
+                tablo.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-3">Satış yok.</td></tr>`;
+            } else {
+                data.sonSatislar.forEach(s => {
+                    tablo.innerHTML += `<tr><td class="fw-bold text-primary font-monospace">${s.satis_kodu}</td><td class="fw-bold text-end text-dark">${parseFloat(s.toplam_tutar).toFixed(0)} ₺</td></tr>`;
+                });
+            }
+
+            grafikleriCiz(query);
+
+            const resServis = await fetch('/api/rapor/servis-durum' + query);
+            const servisData = await resServis.json();
+            const servisList = document.getElementById("servis-durum-listesi");
+            servisList.innerHTML = "";
+            if (!Array.isArray(servisData) || servisData.length === 0) servisList.innerHTML = `<li class="list-group-item liste-eleman text-center text-muted">Kayıt yok.</li>`;
+            else {
+                servisData.forEach(s => {
+                    let renk = 'bg-secondary';
+                    if (s.durum === 'Bekliyor') renk = 'bg-danger';
+                    if (s.durum === 'İşlemde') renk = 'bg-warning text-dark';
+                    if (s.durum === 'Tamamlandı') renk = 'bg-success';
+                    servisList.innerHTML += `<li class="list-group-item liste-eleman d-flex justify-content-between align-items-center px-1"><span class="fw-bold text-secondary">${s.durum}</span><span class="badge ${renk} rounded-pill">${s.sayi}</span></li>`;
+                });
+            }
+
+            const resKritik = await fetch('/api/rapor/kritik');
+            const stokData = await resKritik.json();
+            const stokList = document.getElementById("kritik-stok-listesi");
+            stokList.innerHTML = "";
+            if (!Array.isArray(stokData) || stokData.length === 0) stokList.innerHTML = `<li class="list-group-item liste-eleman text-success px-1"><i class="fas fa-check me-2"></i>Stoklar ideal.</li>`;
+            else { stokData.forEach(s => { stokList.innerHTML += `<li class="list-group-item liste-eleman d-flex justify-content-between align-items-center px-1 text-danger fw-bold"><span class="text-truncate" style="max-width:80%;">${s.urun_adi}</span> <span class="badge bg-danger rounded-pill">${s.stok_adedi}</span></li>`; }); }
+
+        } catch (err) { console.error("Veri hatası:", err); }
+    }
+
+    async function grafikleriCiz(query) {
+        if (chartTrend) chartTrend.destroy(); if (chartTop) chartTop.destroy(); if (chartGider) chartGider.destroy(); if (chartAriza) chartAriza.destroy(); if (chartPasta) chartPasta.destroy();
+
+        const oOpt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+
+        // 1. TREND GRAFİĞİ
+        try {
+            const res = await fetch('/api/rapor/trend' + query); const d = await res.json();
+            const lbl = Array.isArray(d) && d.length ? d.map(x => x.tarih) : ['Veri Yok'];
+            const val = Array.isArray(d) && d.length ? d.map(x => x.ciro) : [0];
+            chartTrend = new Chart(document.getElementById('trendChart'), { type: 'line', data: { labels: lbl, datasets: [{ data: val, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.4, borderWidth: 3 }] }, options: oOpt });
+
+            let insight = "<span>Seçili dönemde veri oluşmamış. Kampanya planlayın.</span>";
+            if (d.length > 0) {
+                let maxDay = d.reduce((prev, current) => (+prev.ciro > +current.ciro) ? prev : current);
+                insight = `<span><b>Durum:</b> Zirve gününüz <b>${maxDay.tarih}</b> (${parseFloat(maxDay.ciro).toLocaleString('tr-TR')} ₺).<br><b>Aksiyon:</b> O günkü reklam ve müşteri profilini inceleyip durgun günlerde tekrarlayın.</span>`;
+            }
+            document.getElementById('insight-trend').innerHTML = `<i class="fas fa-lightbulb"></i> <div>${insight}</div>`;
+        } catch (e) { }
+
+        // 2. PASTA GRAFİK
+        try {
+            const res = await fetch('/api/rapor/pasta' + query); const d = await res.json();
+            const lbl = Array.isArray(d) && d.length ? d.map(x => x.odeme_yontemi) : ['Yok'];
+            const val = Array.isArray(d) && d.length ? d.map(x => x.sayi) : [1];
+            chartPasta = new Chart(document.getElementById('pastaChart'), { type: 'doughnut', data: { labels: lbl, datasets: [{ data: val, backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } }, cutout: '70%' } });
+
+            let insight = "<span>Ödeme verisi bekleniyor.</span>";
+            if (d.length > 0) {
+                let topMetod = d.reduce((prev, current) => (+prev.sayi > +current.sayi) ? prev : current);
+                if (topMetod.odeme_yontemi.includes('Kart')) insight = `<span><b>Durum:</b> En çok <b>Kredi Kartı</b> çekiyorsunuz.<br><b>Aksiyon:</b> POS komisyonlarını bankanızla yeniden müzakere ederek kâr marjınızı koruyun.</span>`;
+                else insight = `<span><b>Durum:</b> En sık <b>${topMetod.odeme_yontemi}</b> ile ödeme alıyorsunuz.<br><b>Aksiyon:</b> Nakit akışınız güçlü. Toptancıya peşin para teklif edip indirim isteyin.</span>`;
+            }
+            document.getElementById('insight-pasta').innerHTML = `<i class="fas fa-lightbulb"></i> <div>${insight}</div>`;
+        } catch (e) { }
+
+        // 3. YENİ GRAFİK: SIK ARIZALANAN MODELLER (Yatay Bar)
+        try {
+            const res = await fetch('/api/rapor/arizali-modeller' + query); const d = await res.json();
+            const lbl = Array.isArray(d) && d.length ? d.map(x => x.cihaz_model) : ['Yok'];
+            const val = Array.isArray(d) && d.length ? d.map(x => x.sayi) : [0];
+
+            // Yatay Bar olması için indexAxis: 'y' kullanıyoruz.
+            chartAriza = new Chart(document.getElementById('arizaChart'), { type: 'bar', data: { labels: lbl, datasets: [{ data: val, backgroundColor: 'rgba(239, 68, 68, 0.8)', borderRadius: 4 }] }, options: { ...oOpt, indexAxis: 'y' } });
+
+            let insight = "<span>Servis kaydı bulunamadı.</span>";
+            if (d.length > 0) {
+                let maxModel = d.reduce((prev, current) => (+prev.sayi > +current.sayi) ? prev : current);
+                insight = `<span><b>Durum:</b> Servise en çok <b>${maxModel.cihaz_model}</b> modeli bırakılıyor.<br><b>Aksiyon:</b> Bu modelin ekran, batarya ve soketlerini toptancıdan "toplu paket" alarak parça maliyetinizi düşürün.</span>`;
+            }
+            document.getElementById('insight-ariza').innerHTML = `<i class="fas fa-lightbulb"></i> <div>${insight}</div>`;
+        } catch (e) { }
+
+        // 4. TOP ÜRÜNLER
+        try {
+            const res = await fetch('/api/rapor/top-urunler' + query); const d = await res.json();
+            const lbl = Array.isArray(d) && d.length ? d.map(x => x.urun_adi.substring(0, 12)) : ['Yok'];
+            const val = Array.isArray(d) && d.length ? d.map(x => x.adet) : [0];
+            chartTop = new Chart(document.getElementById('topUrunChart'), { type: 'bar', data: { labels: lbl, datasets: [{ data: val, backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: oOpt });
+
+            let insight = "<span>Ürün satışı yok.</span>";
+            if (d.length > 0) {
+                insight = `<span><b>Durum:</b> Yıldız ürününüz <b>${d[0].urun_adi}</b>.<br><b>Aksiyon:</b> Bu ürünü kasanın hemen yanına koyun. Yanında kılıf/kablo gibi tamamlayıcı aksesuarlar satarak sepet tutarını artırın.</span>`;
+            }
+            document.getElementById('insight-urun').innerHTML = `<i class="fas fa-lightbulb"></i> <div>${insight}</div>`;
+        } catch (e) { }
+
+        // 5. GİDER POLAR
+        try {
+            const res = await fetch('/api/rapor/gider-dagilimi' + query); const d = await res.json();
+            const lbl = Array.isArray(d) && d.length ? d.map(x => x.kategori) : ['Yok'];
+            const val = Array.isArray(d) && d.length ? d.map(x => x.toplam) : [1];
+            chartGider = new Chart(document.getElementById('giderPolarChart'), { type: 'polarArea', data: { labels: lbl, datasets: [{ data: val, backgroundColor: ['rgba(59, 130, 246, 0.8)', 'rgba(16, 185, 129, 0.8)', 'rgba(245, 158, 11, 0.8)', 'rgba(239, 68, 68, 0.8)', 'rgba(139, 92, 246, 0.8)'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 8, font: { size: 10 } } } } } });
+
+            let insight = "<span>Gider kaydı bulunamadı.</span>";
+            if (d.length > 0) {
+                let maxGider = d.reduce((prev, current) => (+prev.toplam > +current.toplam) ? prev : current);
+                insight = `<span><b>Durum:</b> Bütçenizi en çok <b>${maxGider.kategori}</b> yoruyor.<br><b>Aksiyon:</b> Ciro artırmak zordur ama masraf kısmak kolaydır. Bu kategoride %10'luk bir kesintiye giderek net kârınızı koruyun.</span>`;
+            }
+            document.getElementById('insight-gider').innerHTML = `<i class="fas fa-lightbulb"></i> <div>${insight}</div>`;
+        } catch (e) { }
+    }
+
+    function hedefBelirle() { let y = prompt("Aylık hedef tutarını girin (Örn: 150000):", "100000"); if (y && !isNaN(y)) { localStorage.setItem("hedef", y); tumVerileriYukle(); } }
+    function hedefGuncelle(ciro) {
+        let h = localStorage.getItem("hedef") || 100000; document.getElementById("hedef-tutar").innerText = parseFloat(h).toLocaleString('tr-TR') + " ₺";
+        let yuzde = (ciro / h) * 100; if (yuzde > 100) yuzde = 100;
+        document.getElementById("hedef-bar").style.width = yuzde + "%"; document.getElementById("hedef-yuzde").innerText = "%" + yuzde.toFixed(1);
+        if (yuzde >= 100) { document.getElementById("hedef-bar").classList.replace("bg-info", "bg-success"); document.getElementById("hedef-yuzde").classList.replace("text-info", "text-success"); }
+        else { document.getElementById("hedef-bar").classList.replace("bg-success", "bg-info"); document.getElementById("hedef-yuzde").classList.replace("text-success", "text-info"); }
+    }
+
+    function cikisYap() { if (confirm("Çıkış yapılsın mı?")) { localStorage.removeItem('kullanici'); window.location.href = 'login.html'; } }
+    // --- OTOMATİK AKTİF MENÜ İŞARETLEYİCİ ---
+    const sayfaAdi = window.location.pathname.split("/").pop() || 'dashboard.html';
+    document.querySelectorAll('#sidebar-wrapper a').forEach(link => {
+        link.classList.remove('active'); // Önce hepsinden mavi şeridi sil
+        if (link.getAttribute('href') === sayfaAdi) {
+            link.classList.add('active'); // Sadece bulunduğun sayfanın linkini mavi yap
+        }
+    });
+</script>
+</body>
+</html>

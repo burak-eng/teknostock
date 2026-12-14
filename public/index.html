@@ -1,0 +1,388 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ürün Yönetimi | KOBİ PRO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Segoe UI', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* SOL PANEL (SIDEBAR) */
+        #sidebar-wrapper {
+            min-height: 100vh;
+            width: 260px;
+            background: linear-gradient(180deg, #2c3e50 0%, #000000 100%);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+
+            #sidebar-wrapper .sidebar-heading {
+                padding: 1.5rem;
+                text-align: center;
+            }
+
+            #sidebar-wrapper .list-group-item {
+                background-color: transparent;
+                color: #adb5bd;
+                border: none;
+                padding: 16px 25px;
+                transition: 0.3s;
+                display: flex;
+                align-items: center;
+                font-weight: 500;
+            }
+
+                #sidebar-wrapper .list-group-item:hover {
+                    background-color: rgba(255,255,255,0.1);
+                    color: #fff;
+                    transform: translateX(5px);
+                }
+
+            #sidebar-wrapper .active {
+                color: #fff;
+                background: rgba(255,255,255,0.15);
+                border-left: 4px solid #3498db;
+            }
+
+        #page-content-wrapper {
+            margin-left: 260px;
+            padding: 30px;
+            width: calc(100% - 260px);
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .table thead th {
+            border-top: none;
+            background-color: #f8f9fa;
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .badge-stok {
+            font-size: 0.9em;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar-wrapper {
+                margin-left: -260px;
+            }
+
+            #page-content-wrapper {
+                margin-left: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar-wrapper">
+        <div class="sidebar-heading">
+            <h4 class="fw-bold text-white mb-0" style="letter-spacing: 1px;">
+                <i class="fas fa-microchip me-2"></i>TeknoStock <span class="badge bg-danger text-white small" style="font-size: 10px; vertical-align: top;">V1</span>
+            </h4>
+            <small class="text-secondary">v2.1 Full</small>
+        </div>
+        <div class="list-group list-group-flush pt-3">
+            <a href="dashboard.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-pie me-3"></i>Özet Rapor</a>
+
+            <a href="pos.html" class="list-group-item list-group-item-action"><i class="fas fa-cash-register me-3"></i>Satış Ekranı (POS)</a>
+            <a href="index.html" class="list-group-item list-group-item-action"><i class="fas fa-box me-3"></i>Ürün Yönetimi</a>
+
+            <a href="alim.html" class="list-group-item list-group-item-action"><i class="fas fa-hand-holding-usd me-3"></i>Cihaz Alım (Takas)</a>
+            <a href="servis.html" class="list-group-item list-group-item-action"><i class="fas fa-tools me-3"></i>Teknik Servis</a>
+
+            <a href="satislar.html" class="list-group-item list-group-item-action"><i class="fas fa-history me-3"></i>Satış Geçmişi</a>
+            <a href="giderler.html" class="list-group-item list-group-item-action"><i class="fas fa-wallet me-3"></i>Giderler</a>
+
+            <a href="#" onclick="cikisYap()" class="list-group-item list-group-item-action text-danger mt-5"><i class="fas fa-power-off me-3"></i>Çıkış Yap</a>
+        </div>
+    </div>
+
+    <div id="page-content-wrapper">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold text-dark mb-1">📦 Ürün Yönetimi</h2>
+                <p class="text-muted">Stok durumunu takip et, ürünleri güncelle veya etiket bas.</p>
+            </div>
+            <button class="btn btn-primary btn-lg shadow-sm" data-bs-toggle="modal" data-bs-target="#modalUrunEkle">
+                <i class="fas fa-plus-circle me-2"></i>Yeni Ürün
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Barkod</th>
+                                <th>Ürün Adı</th>
+                                <th>Satış Fiyatı</th>
+                                <th>Stok Durumu</th>
+                                <th class="text-end pe-4">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="urun-listesi">
+                            <tr><td colspan="5" class="text-center py-5 text-muted">Yükleniyor...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalUrunEkle" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold">✨ Yeni Ürün Ekle</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="form-urun-ekle">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Ürün Adı</label>
+                            <input type="text" id="inp-ad" class="form-control" placeholder="Örn: iPhone 15 Pro" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Barkod</label>
+                            <input type="text" id="inp-barkod" class="form-control" required>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Satış Fiyatı (₺)</label>
+                                <input type="number" id="inp-fiyat" class="form-control" step="0.01" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Stok Adedi</label>
+                                <input type="number" id="inp-stok" class="form-control" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 mt-4">Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalUrunDuzenle" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i>Ürün Düzenle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="form-urun-duzenle">
+                        <input type="hidden" id="edit-id"> <div class="mb-3">
+                            <label class="form-label text-muted">Ürün Adı</label>
+                            <input type="text" id="edit-ad" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Barkod</label>
+                            <input type="text" id="edit-barkod" class="form-control" required>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Satış Fiyatı (₺)</label>
+                                <input type="number" id="edit-fiyat" class="form-control" step="0.01" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted">Stok Adedi</label>
+                                <input type="number" id="edit-stok" class="form-control" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 mt-4 fw-bold">Değişiklikleri Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const kul = JSON.parse(localStorage.getItem('kullanici'));
+            if (!kul) { window.location.href = 'login.html'; return; }
+            urunleriGetir();
+        });
+
+        // Ürünleri Listele
+        async function urunleriGetir() {
+            try {
+                const res = await fetch('/api/urunler');
+                const data = await res.json();
+                const tablo = document.getElementById('urun-listesi');
+                tablo.innerHTML = '';
+
+                data.urunler.forEach(u => {
+                    let stokClass = 'bg-success';
+                    let stokText = 'Stokta Var';
+                    if (u.stok_adedi <= 5) { stokClass = 'bg-danger'; stokText = 'Kritik'; }
+                    else if (u.stok_adedi <= 20) { stokClass = 'bg-warning text-dark'; stokText = 'Azalıyor'; }
+
+                    // Ürün adındaki tek tırnak işaretlerini kaçış karakteriyle düzeltiyoruz (Hata önleyici)
+                    const urunAdi = u.urun_adi.replace(/'/g, "\\'");
+
+                    tablo.innerHTML += `
+                        <tr>
+                            <td class="ps-4"><span class="badge bg-light text-dark border font-monospace">${u.barkod}</span></td>
+                            <td class="fw-bold text-dark">${u.urun_adi}</td>
+                            <td class="text-primary fw-bold">${parseFloat(u.satis_fiyati).toFixed(2)} ₺</td>
+                            <td><span class="badge ${stokClass} badge-stok">${stokText} (${u.stok_adedi})</span></td>
+                            <td class="text-end pe-4">
+                                <button onclick="duzenleModalAc(${u.urun_id}, '${urunAdi}', '${u.barkod}', ${u.satis_fiyati}, ${u.stok_adedi})" class="btn btn-warning btn-sm me-1 shadow-sm" title="Düzenle">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="etiketBas('${urunAdi}', '${u.satis_fiyati}', '${u.barkod}')" class="btn btn-dark btn-sm me-1 shadow-sm" title="Etiket Bas">
+                                    <i class="fas fa-print"></i>
+                                </button>
+                                <button onclick="urunSil(${u.urun_id})" class="btn btn-outline-danger btn-sm" title="Sil">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        // YENİ ÜRÜN KAYDET
+        document.getElementById('form-urun-ekle').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const urun = {
+                urun_adi: document.getElementById('inp-ad').value,
+                barkod: document.getElementById('inp-barkod').value,
+                satis_fiyati: document.getElementById('inp-fiyat').value,
+                stok_adedi: document.getElementById('inp-stok').value
+            };
+            await fetch('/api/urunler', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(urun)
+            });
+            bootstrap.Modal.getInstance(document.getElementById('modalUrunEkle')).hide();
+            e.target.reset();
+            urunleriGetir();
+        });
+
+        // ⚡ GÜNCELLEME İŞLEMLERİ (YENİ EKLENDİ)
+
+        // 1. Düzenle butonuna basınca modalı aç ve bilgileri doldur
+        function duzenleModalAc(id, ad, barkod, fiyat, stok) {
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-ad').value = ad;
+            document.getElementById('edit-barkod').value = barkod;
+            document.getElementById('edit-fiyat').value = fiyat;
+            document.getElementById('edit-stok').value = stok;
+
+            const modal = new bootstrap.Modal(document.getElementById('modalUrunDuzenle'));
+            modal.show();
+        }
+
+        // 2. Güncelleme formunu kaydet
+        document.getElementById('form-urun-duzenle').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const guncelUrun = {
+                urun_adi: document.getElementById('edit-ad').value,
+                barkod: document.getElementById('edit-barkod').value,
+                satis_fiyati: document.getElementById('edit-fiyat').value,
+                stok_adedi: document.getElementById('edit-stok').value
+            };
+
+            try {
+                const res = await fetch('/api/urunler/' + id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(guncelUrun)
+                });
+
+                if (res.ok) {
+                    // Modalı kapat ve listeyi yenile
+                    bootstrap.Modal.getInstance(document.getElementById('modalUrunDuzenle')).hide();
+                    urunleriGetir();
+                    alert("✅ Ürün başarıyla güncellendi!");
+                } else {
+                    alert("❌ Bir hata oluştu!");
+                }
+            } catch (err) { console.error(err); }
+        });
+
+        // SİLME İŞLEMİ
+        async function urunSil(id) {
+            if (confirm('Bu ürünü silmek istediğinize emin misiniz?')) {
+                await fetch(`/api/urunler/${id}`, { method: 'DELETE' });
+                urunleriGetir();
+            }
+        }
+
+        // ETİKET BASMA
+        function etiketBas(ad, fiyat, barkod) {
+            let printWindow = window.open('', '', 'width=600,height=400');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Raf Etiketi</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f8f9fa; }
+                        .tag-container { width: 320px; border: 3px solid #000; background: white; padding: 20px; text-align: center; border-radius: 12px; }
+                        .tag-header { background: #000; color: #fff; padding: 5px; font-weight: bold; font-size: 12px; margin: -20px -20px 15px -20px; }
+                        .product-name { font-size: 24px; font-weight: 800; margin: 10px 0; line-height: 1.1; height: 55px; overflow: hidden; }
+                        .price-tag { font-size: 56px; font-weight: 900; color: #d63031; margin: 5px 0; letter-spacing: -2px;}
+                        .currency { font-size: 28px; vertical-align: top; margin-left: 5px; color: #333; }
+                        .barcode-box { margin-top: 10px; padding-top: 10px; border-top: 2px dashed #eee; }
+                    </style>
+                </head>
+                <body>
+                    <div class="tag-container">
+                        <div class="tag-header">TEKNO STORE • FİYAT ETİKETİ</div>
+                        <div class="product-name">${ad}</div>
+                        <div class="price-tag">${parseFloat(fiyat).toFixed(2)}<span class="currency">₺</span></div>
+                        <div class="barcode-box"><svg id="barcode"></svg></div>
+                    </div>
+                    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"><\/script>
+                    <script>
+                        JsBarcode("#barcode", "${barkod}", { format: "CODE128", width: 2, height: 45, displayValue: true, fontSize: 14, margin: 0 });
+                        setTimeout(() => { window.print(); }, 500);
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        function cikisYap() {
+            localStorage.removeItem('kullanici');
+            window.location.href = 'login.html';
+        }
+        // --- OTOMATİK AKTİF MENÜ İŞARETLEYİCİ ---
+        const sayfaAdi = window.location.pathname.split("/").pop() || 'dashboard.html';
+        document.querySelectorAll('#sidebar-wrapper a').forEach(link => {
+            link.classList.remove('active'); // Önce hepsinden mavi şeridi sil
+            if (link.getAttribute('href') === sayfaAdi) {
+                link.classList.add('active'); // Sadece bulunduğun sayfanın linkini mavi yap
+            }
+        });
+    </script>
+
+</body>
+</html>

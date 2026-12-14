@@ -1,0 +1,337 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Teknik Servis | TeknoStock V1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+        
+        /* SOL PANEL */
+        #sidebar-wrapper { min-height: 100vh; width: 260px; background: linear-gradient(180deg, #2c3e50 0%, #000000 100%); position: fixed; top: 0; left: 0; z-index: 1000; }
+        #sidebar-wrapper .list-group-item { background: transparent; color: #adb5bd; border: none; padding: 16px 25px; display: flex; align-items: center; transition: 0.3s; }
+        #sidebar-wrapper .list-group-item:hover { background: rgba(255,255,255,0.1); color: #fff; transform: translateX(5px); }
+        #sidebar-wrapper .active { color: #fff; background: rgba(255,255,255,0.15); border-left: 4px solid #3498db; }
+        
+        /* SAĞ İÇERİK */
+        #page-content-wrapper { margin-left: 260px; padding: 30px; width: calc(100% - 260px); }
+
+        /* KART TASARIMI */
+        .service-card { border: none; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); background: white; margin-bottom: 20px; transition: 0.2s; border-left: 5px solid #ccc; }
+        .service-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        /* DURUM RENKLERİ (BORDER SOL) */
+        .status-Bekliyor { border-left-color: #dc3545; } /* Kırmızı */
+        .status-Islemde { border-left-color: #ffc107; } /* Sarı */
+        .status-Tamamlandi { border-left-color: #198754; } /* Yeşil */
+        .status-Teslim { border-left-color: #0d6efd; opacity: 0.7; } /* Mavi ve Soluk */
+
+        .badge-durum { font-size: 0.85rem; padding: 6px 12px; border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar-wrapper">
+    <div class="sidebar-heading text-center py-4">
+        <h4 class="fw-bold text-white mb-0" style="letter-spacing: 1px;">
+            <i class="fas fa-microchip me-2"></i>TeknoStock <span class="badge bg-danger text-white small" style="font-size: 10px; vertical-align: top;">V1</span>
+        </h4>
+    </div>
+   <div class="list-group list-group-flush pt-3">
+    <a href="dashboard.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-pie me-3"></i>Özet Rapor</a>
+
+    <a href="pos.html" class="list-group-item list-group-item-action"><i class="fas fa-cash-register me-3"></i>Satış Ekranı (POS)</a>
+    <a href="index.html" class="list-group-item list-group-item-action"><i class="fas fa-box me-3"></i>Ürün Yönetimi</a>
+
+    <a href="alim.html" class="list-group-item list-group-item-action"><i class="fas fa-hand-holding-usd me-3"></i>Cihaz Alım (Takas)</a>
+    <a href="servis.html" class="list-group-item list-group-item-action"><i class="fas fa-tools me-3"></i>Teknik Servis</a>
+
+    <a href="satislar.html" class="list-group-item list-group-item-action"><i class="fas fa-history me-3"></i>Satış Geçmişi</a>
+    <a href="giderler.html" class="list-group-item list-group-item-action"><i class="fas fa-wallet me-3"></i>Giderler</a>
+
+    <a href="#" onclick="cikisYap()" class="list-group-item list-group-item-action text-danger mt-5"><i class="fas fa-power-off me-3"></i>Çıkış Yap</a>
+</div>
+</div>
+
+<div id="page-content-wrapper">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark">🔧 Teknik Servis Takibi</h2>
+            <p class="text-muted">Tamirdeki cihazları yönetin, müşteri fişi basın.</p>
+        </div>
+        <button class="btn btn-primary btn-lg shadow-sm" data-bs-toggle="modal" data-bs-target="#modalYeniKayit">
+            <i class="fas fa-plus-circle me-2"></i>Yeni Arıza Kaydı
+        </button>
+    </div>
+
+    <div class="mb-4">
+        <button class="btn btn-outline-secondary me-2 active" onclick="filtrele('Tümü')">Tümü</button>
+        <button class="btn btn-outline-danger me-2" onclick="filtrele('Bekliyor')">Bekleyenler</button>
+        <button class="btn btn-outline-warning me-2" onclick="filtrele('İşlemde')">İşlemdekiler</button>
+        <button class="btn btn-outline-success me-2" onclick="filtrele('Tamamlandı')">Hazır Olanlar</button>
+    </div>
+
+    <div class="row" id="servis-listesi">
+        <div class="col-12 text-center py-5"><div class="spinner-border text-primary"></div><br>Yükleniyor...</div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalYeniKayit" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">📝 Cihaz Kabul Formu</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="form-servis">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Müşteri Adı Soyadı</label>
+                            <input type="text" id="inp-ad" class="form-control" required placeholder="Örn: Ahmet Yılmaz">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Telefon Numarası</label>
+                            <input type="text" id="inp-tel" class="form-control" required placeholder="05XX XXX XX XX">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Cihaz Marka/Model</label>
+                            <input type="text" id="inp-cihaz" class="form-control" required placeholder="Örn: iPhone 11 64GB">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Ekran Kilidi / Şifre</label>
+                            <input type="text" id="inp-sifre" class="form-control" placeholder="Varsa giriniz (Örn: 123456)">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Arıza Açıklaması</label>
+                            <textarea id="inp-ariza" class="form-control" rows="3" required placeholder="Örn: Ekran kırık, görüntü gelmiyor."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Tahmini Ücret (₺)</label>
+                            <input type="number" id="inp-ucret" class="form-control" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-save me-2"></i>Kaydı Aç</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalGuncelle" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">🛠 Durum Güncelle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-id">
+                <div class="mb-3">
+                    <label class="form-label">Cihaz Durumu</label>
+                    <select id="edit-durum" class="form-select">
+                        <option value="Bekliyor">🔴 Bekliyor</option>
+                        <option value="İşlemde">🟠 İşlemde (Tamir Ediliyor)</option>
+                        <option value="Parça Bekliyor">🟣 Parça Bekliyor</option>
+                        <option value="Tamamlandı">🟢 Tamamlandı (Müşteriyi Ara)</option>
+                        <option value="Teslim Edildi">🔵 Teslim Edildi (Ödeme Alındı)</option>
+                        <option value="İptal">⚫ İptal / İade</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Teknisyen Notu</label>
+                    <textarea id="edit-not" class="form-control" rows="2" placeholder="Örn: Batarya değişti, test edildi."></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Son Fiyat (₺)</label>
+                    <input type="number" id="edit-ucret" class="form-control">
+                </div>
+                <button onclick="durumKaydet()" class="btn btn-warning w-100 fw-bold">Güncelle</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let servisListesi = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        kayitlariGetir();
+    });
+
+    async function kayitlariGetir() {
+        try {
+            const res = await fetch('/api/servis');
+            servisListesi = await res.json();
+            listele(servisListesi);
+        } catch (err) { console.error(err); }
+    }
+
+    function listele(liste) {
+        const container = document.getElementById("servis-listesi");
+        container.innerHTML = "";
+        
+        if (liste.length === 0) {
+            container.innerHTML = `<div class="col-12 text-center text-muted py-5"><h5>📭 Serviste cihaz yok.</h5></div>`;
+            return;
+        }
+
+        liste.forEach(item => {
+            // Duruma göre stil ayarla
+            let durumClass = 'bg-secondary';
+            let borderClass = 'status-Bekliyor';
+            
+            if(item.durum === 'Bekliyor') { durumClass = 'bg-danger'; borderClass = 'status-Bekliyor'; }
+            if(item.durum === 'İşlemde') { durumClass = 'bg-warning text-dark'; borderClass = 'status-Islemde'; }
+            if(item.durum === 'Tamamlandı') { durumClass = 'bg-success'; borderClass = 'status-Tamamlandi'; }
+            if(item.durum === 'Teslim Edildi') { durumClass = 'bg-primary'; borderClass = 'status-Teslim'; }
+
+            // Tarih formatla
+            const tarih = new Date(item.giris_tarihi).toLocaleDateString('tr-TR');
+
+            container.innerHTML += `
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card p-3 ${borderClass}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge ${durumClass} badge-durum">${item.durum}</span>
+                            <small class="text-muted"><i class="far fa-clock"></i> ${tarih}</small>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-1">${item.cihaz_model}</h5>
+                        <p class="text-secondary small mb-2"><i class="fas fa-user me-1"></i>${item.musteri_ad} (${item.telefon})</p>
+                        
+                        <div class="bg-light p-2 rounded mb-3 small border">
+                            <strong>Arıza:</strong> ${item.ariza_notu} <br>
+                            ${item.cihaz_sifresi ? `<strong class="text-danger">Şifre:</strong> ${item.cihaz_sifresi}` : ''}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold fs-5 text-primary">${item.tahmini_ucret} ₺</span>
+                            <div>
+                                <button onclick="fisYazdir('${item.musteri_ad}', '${item.cihaz_model}', '${item.ariza_notu}', '${item.tahmini_ucret}', '${item.servis_id}')" class="btn btn-sm btn-dark" title="Fiş Yazdır"><i class="fas fa-print"></i></button>
+                                <button onclick="duzenleModalAc(${item.servis_id}, '${item.durum}', '${item.teknisyen_notu || ''}', ${item.tahmini_ucret})" class="btn btn-sm btn-outline-primary ms-1">Güncelle</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // Filtreleme
+    function filtrele(durum) {
+        if(durum === 'Tümü') listele(servisListesi);
+        else {
+            const filtrelenmis = servisListesi.filter(x => x.durum === durum);
+            listele(filtrelenmis);
+        }
+    }
+
+    // Yeni Kayıt
+    document.getElementById("form-servis").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const veri = {
+            musteri_ad: document.getElementById("inp-ad").value,
+            telefon: document.getElementById("inp-tel").value,
+            cihaz_model: document.getElementById("inp-cihaz").value,
+            ariza_notu: document.getElementById("inp-ariza").value,
+            cihaz_sifresi: document.getElementById("inp-sifre").value,
+            tahmini_ucret: document.getElementById("inp-ucret").value
+        };
+
+        await fetch('/api/servis', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(veri)
+        });
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalYeniKayit')).hide();
+        e.target.reset();
+        kayitlariGetir();
+    });
+
+    // Durum Güncelleme
+    function duzenleModalAc(id, durum, not, ucret) {
+        document.getElementById("edit-id").value = id;
+        document.getElementById("edit-durum").value = durum;
+        document.getElementById("edit-not").value = not;
+        document.getElementById("edit-ucret").value = ucret;
+        new bootstrap.Modal(document.getElementById('modalGuncelle')).show();
+    }
+
+    async function durumKaydet() {
+        const id = document.getElementById("edit-id").value;
+        const veri = {
+            durum: document.getElementById("edit-durum").value,
+            teknisyen_notu: document.getElementById("edit-not").value,
+            ucret: document.getElementById("edit-ucret").value
+        };
+
+        await fetch(`/api/servis/${id}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(veri)
+        });
+
+        bootstrap.Modal.getInstance(document.getElementById('modalGuncelle')).hide();
+        kayitlariGetir();
+    }
+
+    // FİŞ YAZDIRMA (Profesyonel)
+    function fisYazdir(ad, cihaz, ariza, ucret, id) {
+        let printWindow = window.open('', '', 'width=350,height=600');
+        printWindow.document.write(`
+            <html>
+            <head>
+                <title>Servis Fişi</title>
+                <style>
+                    body { font-family: 'Courier New', monospace; width: 300px; margin: 0 auto; padding: 10px; }
+                    .header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 10px; margin-bottom: 15px; }
+                    .row { margin-bottom: 5px; display: flex; justify-content: space-between; }
+                    .footer { text-align: center; margin-top: 20px; font-size: 10px; border-top: 1px solid #000; padding-top: 10px; }
+                    h2, h4 { margin: 5px 0; }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h2>TEKNO STOCK</h2>
+                    <h4>TEKNİK SERVİS FİŞİ</h4>
+                    <small>Fiş No: SRV-${id}</small><br>
+                    <small>Tarih: ${new Date().toLocaleDateString('tr-TR')}</small>
+                </div>
+                <div class="content">
+                    <div class="row"><span>Müşteri:</span> <strong>${ad}</strong></div>
+                    <div class="row"><span>Cihaz:</span> <strong>${cihaz}</strong></div>
+                    <div class="row"><span>Arıza:</span> <strong>${ariza}</strong></div>
+                    <hr>
+                    <div class="row" style="font-size: 16px;"><span>Tahmini Ücret:</span> <strong>${ucret} ₺</strong></div>
+                </div>
+                <div class="footer">
+                    <p>Cihazınızı teslim alırken bu fişi gösteriniz.</p>
+                    <p>30 gün içinde alınmayan cihazlardan firmamız sorumlu değildir.</p>
+                    <br>
+                    *** İMZA ***
+                </div>
+                <script>window.onload = function() { window.print(); window.close(); }<\/script>
+            </body>
+            </html>
+        `);
+    }
+
+    function cikisYap() { localStorage.removeItem('kullanici'); window.location.href = 'login.html'; }
+    // --- OTOMATİK AKTİF MENÜ İŞARETLEYİCİ ---
+    const sayfaAdi = window.location.pathname.split("/").pop() || 'dashboard.html';
+    document.querySelectorAll('#sidebar-wrapper a').forEach(link => {
+        link.classList.remove('active'); // Önce hepsinden mavi şeridi sil
+        if (link.getAttribute('href') === sayfaAdi) {
+            link.classList.add('active'); // Sadece bulunduğun sayfanın linkini mavi yap
+        }
+    });
+</script>
+
+</body>
+</html>

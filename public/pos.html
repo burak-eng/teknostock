@@ -1,0 +1,576 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>SATIŞ EKRANI (POS) | TeknoStock V1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+        
+        /* 1. SOL ANA MENÜ */
+        #sidebar-wrapper { 
+            min-height: 100vh; width: 260px; 
+            background: linear-gradient(180deg, #2c3e50 0%, #000000 100%); 
+            position: fixed; top: 0; left: 0; z-index: 1000; 
+        }
+        #sidebar-wrapper .list-group-item { background: transparent; color: #adb5bd; border: none; padding: 16px 25px; transition: 0.3s; display: flex; align-items: center; }
+        #sidebar-wrapper .list-group-item:hover { background: rgba(255,255,255,0.1); color: #fff; transform: translateX(5px); }
+        #sidebar-wrapper .active { color: #fff; background: rgba(255,255,255,0.15); border-left: 4px solid #3498db; }
+        #sidebar-wrapper .sidebar-heading { padding: 1.5rem; text-align: center; }
+
+        /* 2. İÇERİK ALANI */
+        #page-content-wrapper { 
+            margin-left: 260px; width: calc(100% - 260px); 
+            height: 100vh; display: flex; flex-direction: column;
+        }
+
+        /* 3. POS DÜZENİ */
+        .pos-container { flex: 1; overflow: hidden; display: flex; padding: 15px; gap: 15px; }
+        
+        /* ÜRÜN LİSTESİ */
+        .product-area { flex: 1; overflow-y: auto; background: #fff; border-radius: 12px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .product-card { 
+            background: white; border: 1px solid #eee; border-radius: 10px; padding: 10px; 
+            cursor: pointer; transition: 0.2s; position: relative; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .product-card:hover { transform: translateY(-3px); border-color: #3498db; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .badge-stok { position: absolute; top: 5px; right: 5px; font-size: 0.7rem; }
+        
+        /* SEPET */
+        .cart-area { width: 400px; background: white; border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; }
+        .cart-header { background: #343a40; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .cart-body { flex: 1; overflow-y: auto; padding: 0; }
+        .cart-item { padding: 12px; border-bottom: 1px solid #f1f1f1; position: relative; }
+        .cart-item:hover { background-color: #f8f9fa; }
+        .cart-footer { background: #f8f9fa; padding: 15px; border-top: 1px solid #ddd; }
+        .seri-no-tag { font-size: 0.75rem; color: #e67e22; display: block; margin-top: 3px; cursor: pointer; text-decoration: underline; }
+
+        /* FİŞ YAZDIRMA (THERMAL 80MM) İÇİN GİZLİ STİL */
+        @media print {
+            body * { visibility: hidden; }
+            #fis-alani, #fis-alani * { visibility: visible; }
+            #fis-alani { position: absolute; left: 0; top: 0; width: 80mm; /* 80mm Termal Yazıcı Genişliği */ font-family: monospace; font-size: 12px; color: black; background: white; padding: 5px; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="sidebar-wrapper">
+    <div class="sidebar-heading text-center py-4">
+        <h4 class="fw-bold text-white mb-0" style="letter-spacing: 1px;">
+            <i class="fas fa-microchip me-2"></i>TeknoStock <span class="badge bg-danger text-white small" style="font-size: 10px; vertical-align: top;">V1</span>
+        </h4>
+    </div>
+    <div class="list-group list-group-flush">
+        <a href="dashboard.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-pie me-3"></i>Özet Rapor</a>
+        <a href="pos.html" class="list-group-item list-group-item-action active"><i class="fas fa-cash-register me-3"></i>Satış Ekranı (POS)</a>
+        <a href="index.html" class="list-group-item list-group-item-action"><i class="fas fa-box me-3"></i>Ürün Yönetimi</a>
+        <a href="alim.html" class="list-group-item list-group-item-action"><i class="fas fa-hand-holding-usd me-3"></i>Cihaz Alım (Takas)</a>
+        <a href="servis.html" class="list-group-item list-group-item-action"><i class="fas fa-tools me-3"></i>Teknik Servis</a>
+        <a href="satislar.html" class="list-group-item list-group-item-action"><i class="fas fa-history me-3"></i>Satış Geçmişi</a>
+        <a href="giderler.html" class="list-group-item list-group-item-action"><i class="fas fa-wallet me-3"></i>Giderler</a>
+        <a href="#" onclick="cikisYap()" class="list-group-item list-group-item-action text-danger mt-5"><i class="fas fa-power-off me-3"></i>Çıkış Yap</a>
+    </div>
+</div>
+
+<div id="page-content-wrapper">
+    
+    <div class="bg-white p-3 shadow-sm d-flex justify-content-between align-items-center border-bottom border-primary border-4">
+        <div class="input-group w-50">
+            <span class="input-group-text bg-light border-0"><i class="fas fa-barcode text-primary"></i></span>
+            <input type="text" id="inp-ara" class="form-control border-0 bg-light fs-5 barkod-odak" placeholder="Barkod okutun veya isim yazın..." autocomplete="off">
+        </div>
+        <div>
+            <div id="park-alert" class="badge bg-warning text-dark me-2 d-none" style="cursor: pointer;" onclick="parkGeriYukle()"><i class="fas fa-clock me-1"></i> Bekleyen Satış Var</div>
+            <button class="btn btn-outline-dark btn-sm" onclick="parkEt()"><i class="fas fa-pause me-2"></i>Beklet (Park)</button>
+        </div>
+    </div>
+
+    <div class="pos-container">
+        
+        <div class="product-area">
+            <h6 class="text-muted fw-bold mb-3"><i class="fas fa-th-large me-2"></i>Hızlı Ürün Seçimi</h6>
+            <div class="row g-3" id="urun-grid"></div>
+        </div>
+
+        <div class="cart-area">
+            <div class="p-2 bg-light border-bottom">
+                <select id="select-musteri" class="form-select form-select-sm border-0 bg-transparent fw-bold text-primary">
+                    <option value="">👤 Standart / Misafir Müşteri</option>
+                </select>
+            </div>
+
+            <div class="cart-header bg-primary">
+                <span class="fw-bold fs-5"><i class="fas fa-shopping-cart me-2"></i>Sepet (<span id="sepet-adet">0</span>)</span>
+                <button onclick="sepetiTemizle()" class="btn btn-sm text-white" title="Sepeti Boşalt"><i class="fas fa-trash-alt"></i></button>
+            </div>
+
+            <div class="cart-body" id="sepet-listesi">
+                <div class="text-center mt-5 text-muted">
+                    <i class="fas fa-barcode fa-4x mb-3 opacity-25"></i><br>
+                    <h6>Sepet Boş</h6>
+                    <small>Ürün okutun veya tıklayın.</small>
+                </div>
+            </div>
+
+            <div class="cart-footer">
+                <div class="mb-2">
+                    <select id="select-kampanya" class="form-select form-select-sm" onchange="hesapla()">
+                        <option value="0|yuzde">🎁 Kampanya / İndirim Yok</option>
+                    </select>
+                </div>
+
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Ara Toplam:</span> <span id="txt-ara-toplam" class="fw-bold">0.00 ₺</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-2 text-danger">
+                    <span>İndirim:</span> <span id="txt-indirim">-0.00 ₺</span>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-2 mb-3">
+                    <span class="fs-5 fw-bold text-dark">GENEL TOPLAM:</span>
+                    <span class="fs-4 fw-bold text-success" id="txt-genel-toplam">0.00 ₺</span>
+                </div>
+                
+                <button class="btn btn-success w-100 py-3 fw-bold fs-5 shadow-sm" onclick="odemeModalAc()">
+                    <i class="fas fa-wallet me-2"></i>ÖDEME AL
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalOdeme" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-money-check-alt me-2"></i>Tahsilat Ekranı</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light">
+                <div class="bg-white p-3 rounded text-center shadow-sm mb-3 border">
+                    <span class="text-muted small">Alınacak Toplam Tutar</span>
+                    <h2 class="fw-bold text-dark mb-0" id="modal-toplam-tutar">0.00 ₺</h2>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-muted small">Parçalı Ödeme Girişi (Opsiyonel)</label>
+                    <input type="number" id="inp-odeme-tutar" class="form-control form-control-lg text-center fw-bold text-primary border-primary">
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-4"><button onclick="odemeEkle('Nakit')" class="btn btn-outline-dark w-100 py-3 fw-bold"><i class="fas fa-money-bill-wave fa-2x mb-1 text-success"></i><br>NAKİT</button></div>
+                    <div class="col-4"><button onclick="odemeEkle('Kredi Kartı')" class="btn btn-outline-dark w-100 py-3 fw-bold"><i class="fas fa-credit-card fa-2x mb-1 text-primary"></i><br>KART</button></div>
+                    <div class="col-4"><button onclick="odemeEkle('IBAN')" class="btn btn-outline-dark w-100 py-3 fw-bold"><i class="fas fa-university fa-2x mb-1 text-info"></i><br>IBAN (EFT)</button></div>
+                </div>
+
+                <ul class="list-group mb-3 border-0 shadow-sm" id="odeme-listesi"></ul>
+
+                <div class="d-flex justify-content-between p-3 bg-white rounded border fw-bold fs-5">
+                    <span class="text-danger">KALAN:</span>
+                    <span id="txt-kalan" class="text-danger">0.00 ₺</span>
+                </div>
+            </div>
+            <div class="modal-footer p-3">
+                <button class="btn btn-success w-100 py-3 fs-5 fw-bold" id="btn-satis-bitir" disabled onclick="satisiTamamla()">SATIŞI TAMAMLA & FİŞ KES</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalSeriNo" data-bs-backdrop="static" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark py-2">
+                <h6 class="modal-title fw-bold"><i class="fas fa-barcode me-1"></i>Seri No / IMEI</h6>
+            </div>
+            <div class="modal-body">
+                <div id="seri-no-inputs"></div>
+            </div>
+            <div class="modal-footer py-1">
+                <button class="btn btn-dark btn-sm w-100 fw-bold" onclick="seriNoKaydet()">KAYDET</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="fis-alani" class="d-none">
+    <div style="text-align: center; margin-bottom: 10px; border-bottom: 1px dashed black; padding-bottom: 10px;">
+        <h3 style="margin: 0; font-family: sans-serif;">TeknoStock</h3>
+        <small>Bilgi Fişidir, Mali Değeri Yoktur.</small><br>
+        <small id="fis-tarih"></small><br>
+        <small id="fis-kodu" style="font-weight: bold;"></small>
+    </div>
+    
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11px;">
+        <thead>
+            <tr style="border-bottom: 1px solid black;">
+                <th style="text-align: left; width: 60%;">Ürün</th>
+                <th style="text-align: center;">M</th>
+                <th style="text-align: right;">Tutar</th>
+            </tr>
+        </thead>
+        <tbody id="fis-urunler"></tbody>
+    </table>
+
+    <div style="border-top: 1px dashed black; padding-top: 5px; text-align: right;">
+        <div style="display: flex; justify-content: space-between;"><span>Ara Toplam:</span> <span id="fis-ara">0.00 TL</span></div>
+        <div style="display: flex; justify-content: space-between; color: red;"><span>İndirim:</span> <span id="fis-indirim">0.00 TL</span></div>
+        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; margin-top: 5px;"><span>TOPLAM:</span> <span id="fis-toplam">0.00 TL</span></div>
+    </div>
+    
+    <div style="text-align: center; margin-top: 15px; font-size: 10px;">
+        <p style="margin:0;">Bizi Tercih Ettiğiniz İçin Teşekkür Ederiz.</p>
+        <p style="margin:0;">İade ve değişimlerde fiş ibrazı zorunludur.</p>
+        <p style="margin:0;">- TeknoStock V1 -</p>
+    </div>
+    
+    <div class="no-print text-center mt-5">
+        <button class="btn btn-primary" onclick="window.location.reload()">Yeni Satışa Geç</button>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let sepet = [];
+    let urunler = [];
+    let odemeler = [];
+    let anlikSeriNoUrunId = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const kul = JSON.parse(localStorage.getItem('kullanici'));
+        if (!kul) { window.location.href = 'login.html'; return; }
+
+        await urunleriGetir();
+        await musterileriGetir();
+        await kampanyalariGetir();
+        parkKontrol();
+        barkodOdakla(); // Sayfa açılır açılmaz imleç barkoda gitsin
+    });
+
+    // --- BARKOD OTOMASYONU (Sürekli Fokus) ---
+    function barkodOdakla() {
+        const aramaKutusu = document.getElementById("inp-ara");
+        aramaKutusu.focus();
+
+        // Kullanıcı sayfada boş bir yere tıklarsa bile imleci tekrar barkoda al
+        document.body.addEventListener('click', (e) => {
+            // Eğer bir butona, select'e veya input'a tıklamadıysa
+            if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT' && e.target.closest('.modal') === null) {
+                aramaKutusu.focus();
+            }
+        });
+    }
+
+    async function urunleriGetir() {
+        const res = await fetch('/api/urunler');
+        const data = await res.json();
+        urunler = data.urunler;
+        urunGridCiz(urunler);
+    }
+
+    async function musterileriGetir() {
+        const res = await fetch('/api/musteriler');
+        const data = await res.json();
+        const select = document.getElementById("select-musteri");
+        data.forEach(m => { select.innerHTML += `<option value="${m.musteri_id}">${m.ad_soyad}</option>`; });
+    }
+
+    async function kampanyalariGetir() {
+        const res = await fetch('/api/kampanyalar');
+        const data = await res.json();
+        const select = document.getElementById("select-kampanya");
+        data.forEach(k => { select.innerHTML += `<option value="${k.deger}|${k.tur}" data-id="${k.kampanya_id}">${k.baslik}</option>`; });
+    }
+
+    function urunGridCiz(liste) {
+        const grid = document.getElementById("urun-grid");
+        grid.innerHTML = "";
+        liste.forEach(u => {
+            let ikinciElEtiketi = "";
+            let kartRengi = "border-light";
+            if (u.urun_adi.includes("2.EL") || u.urun_adi.includes("2.El")) {
+                ikinciElEtiketi = `<span class="badge bg-warning text-dark position-absolute top-0 start-0 m-1 shadow-sm"><i class="fas fa-recycle me-1"></i>2.EL</span>`;
+                kartRengi = "border-warning";
+            }
+            grid.innerHTML += `
+                <div class="col-xl-3 col-lg-4 col-md-6">
+                    <div class="product-card h-100 ${kartRengi}" onclick="sepeteEkle(${u.urun_id})">
+                        ${ikinciElEtiketi}
+                        <span class="badge badge-stok bg-${u.stok_adedi < 5 ? 'danger' : 'success'}">${u.stok_adedi}</span>
+                        <div class="pt-3 mt-1">
+                            <div class="fw-bold text-dark text-truncate" title="${u.urun_adi}">${u.urun_adi}</div>
+                            <div class="small text-muted mb-1 font-monospace"><i class="fas fa-barcode"></i> ${u.barkod}</div>
+                            <div class="fw-bold text-primary fs-6">${u.satis_fiyati} ₺</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // Barkod Okuyucu Yakalama Sistemi
+    document.getElementById("inp-ara").addEventListener("keyup", (e) => {
+        // Enter'a basıldıysa (Barkod cihazları genelde enter gönderir)
+        if (e.key === 'Enter' || e.keyCode === 13) {
+            const kelime = e.target.value.trim().toLowerCase();
+            const barkodEslesme = urunler.find(u => u.barkod.toLowerCase() === kelime);
+
+            if (barkodEslesme) {
+                sepeteEkle(barkodEslesme.urun_id);
+                e.target.value = ""; // Kutuyu temizle ki yeni barkoda hazır olsun
+            } else {
+                // Barkod eşleşmediyse isim filtrelemesi yap
+                const filtrelenmis = urunler.filter(u => u.urun_adi.toLowerCase().includes(kelime));
+                urunGridCiz(filtrelenmis);
+                if (filtrelenmis.length === 0) { alert("Ürün/Barkod bulunamadı!"); e.target.value = ""; urunGridCiz(urunler); }
+            }
+        } else {
+            // Yazarken anlık filtrele
+            const kelime = e.target.value.trim().toLowerCase();
+            const filtrelenmis = urunler.filter(u => u.urun_adi.toLowerCase().includes(kelime) || u.barkod.toLowerCase().includes(kelime));
+            urunGridCiz(filtrelenmis);
+        }
+    });
+
+    function sepeteEkle(id) {
+        const urun = urunler.find(u => u.urun_id === id);
+        const sepetUrun = sepet.find(s => s.id === id);
+
+        if (urun.stok_adedi <= 0) { alert("Stokta ürün yok!"); return; }
+
+        if (sepetUrun) {
+            if (sepetUrun.adet >= urun.stok_adedi) { alert("Yetersiz Stok!"); return; }
+            sepetUrun.adet++;
+        } else {
+            sepet.push({ id: urun.urun_id, ad: urun.urun_adi, fiyat: parseFloat(urun.satis_fiyati), adet: 1, seriNolar: [] });
+        }
+        sepetiCiz();
+        barkodOdakla(); // Ürün eklendikten sonra yine barkoda odaklan
+    }
+
+    function sepetiCiz() {
+        const liste = document.getElementById("sepet-listesi");
+        liste.innerHTML = "";
+        let toplamAdet = 0;
+
+        if (sepet.length === 0) {
+            liste.innerHTML = `<div class="text-center mt-5 text-muted"><i class="fas fa-barcode fa-4x mb-3 opacity-25"></i><br><h6>Sepet Boş</h6></div>`;
+        }
+
+        sepet.forEach((s, index) => {
+            toplamAdet += s.adet;
+            const seriNoDurum = s.seriNolar.length < s.adet ? 'text-danger fw-bold' : 'text-success';
+            const seriNoMetin = s.seriNolar.length > 0 ? s.seriNolar.join(', ') : 'IMEI / Seri No Gir (Opsiyonel)';
+
+            liste.innerHTML += `
+                <div class="cart-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark text-truncate" style="max-width: 170px; font-size: 0.9rem;">${s.ad}</span>
+                        <span class="fw-bold text-primary">${(s.adet * s.fiyat).toFixed(2)} ₺</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <div class="input-group input-group-sm w-50">
+                            <button onclick="adetDegistir(${index}, -1)" class="btn btn-outline-secondary px-2">-</button>
+                            <input type="text" class="form-control text-center fw-bold bg-white" value="${s.adet}" readonly>
+                            <button onclick="adetDegistir(${index}, 1)" class="btn btn-outline-secondary px-2">+</button>
+                        </div>
+                        <small class="seri-no-tag ${seriNoDurum}" onclick="seriNoModalAc(${index})"><i class="fas fa-pen"></i> ${seriNoMetin}</small>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById("sepet-adet").innerText = toplamAdet;
+        hesapla();
+    }
+
+    function adetDegistir(index, miktar) {
+        const urun = sepet[index];
+        const stokUrun = urunler.find(u => u.urun_id === urun.id);
+        if (miktar > 0 && urun.adet >= stokUrun.stok_adedi) { alert("Stok sınırı!"); return; }
+        urun.adet += miktar;
+        if (urun.adet <= 0) sepet.splice(index, 1);
+        sepetiCiz();
+        barkodOdakla();
+    }
+
+    function hesapla() {
+        let araToplam = sepet.reduce((acc, item) => acc + (item.adet * item.fiyat), 0);
+        const kampanyaVal = document.getElementById("select-kampanya").value;
+        const [deger, tur] = kampanyaVal.split("|");
+        let indirim = 0;
+
+        if (tur === 'yuzde') indirim = araToplam * (parseFloat(deger) / 100);
+        else indirim = parseFloat(deger);
+        if (araToplam === 0) indirim = 0;
+
+        document.getElementById("txt-ara-toplam").innerText = araToplam.toFixed(2) + " ₺";
+        document.getElementById("txt-indirim").innerText = "-" + indirim.toFixed(2) + " ₺";
+        document.getElementById("txt-genel-toplam").innerText = (araToplam - indirim).toFixed(2) + " ₺";
+    }
+
+    function seriNoModalAc(index) {
+        anlikSeriNoUrunId = index;
+        const urun = sepet[index];
+        const container = document.getElementById("seri-no-inputs");
+        container.innerHTML = "";
+        for (let i = 0; i < urun.adet; i++) {
+            const val = urun.seriNolar[i] || "";
+            container.innerHTML += `<input type="text" class="form-control form-control-sm mb-2 serial-input" placeholder="${i + 1}. Cihaz IMEI / Seri No" value="${val}">`;
+        }
+        new bootstrap.Modal(document.getElementById('modalSeriNo')).show();
+    }
+
+    function seriNoKaydet() {
+        const inputs = document.querySelectorAll(".serial-input");
+        const yeniSeriNolar = [];
+        inputs.forEach(inp => { if (inp.value.trim() !== '') yeniSeriNolar.push(inp.value.trim()); });
+        sepet[anlikSeriNoUrunId].seriNolar = yeniSeriNolar;
+        bootstrap.Modal.getInstance(document.getElementById('modalSeriNo')).hide();
+        sepetiCiz();
+    }
+
+    function odemeModalAc() {
+        if (sepet.length === 0) { alert("Satış yapmak için sepete ürün ekleyin!"); barkodOdakla(); return; }
+        odemeler = [];
+        document.getElementById("odeme-listesi").innerHTML = "";
+        const genelToplam = document.getElementById("txt-genel-toplam").innerText;
+        const tutarSayi = parseFloat(genelToplam.replace(' ₺', ''));
+        document.getElementById("modal-toplam-tutar").innerText = genelToplam;
+        document.getElementById("inp-odeme-tutar").value = tutarSayi;
+        guncelleKalanTutar(tutarSayi);
+        new bootstrap.Modal(document.getElementById('modalOdeme')).show();
+    }
+
+    function odemeEkle(tur) {
+        const girilenTutar = parseFloat(document.getElementById("inp-odeme-tutar").value);
+        const toplamGereken = parseFloat(document.getElementById("modal-toplam-tutar").innerText.replace(' ₺', ''));
+        const odenenToplam = odemeler.reduce((acc, o) => acc + o.tutar, 0);
+
+        if (isNaN(girilenTutar) || girilenTutar <= 0) return;
+        if (odenenToplam + girilenTutar > toplamGereken + 1) { alert("Fazla ödeme girildi!"); return; }
+
+        odemeler.push({ tur: tur, tutar: girilenTutar });
+        const liste = document.getElementById("odeme-listesi");
+        liste.innerHTML += `<li class="list-group-item d-flex justify-content-between align-items-center p-2"><span><i class="fas fa-check-circle text-success me-2"></i>${tur}</span> <b class="text-dark">${girilenTutar.toFixed(2)} ₺</b></li>`;
+
+        const yeniKalan = toplamGereken - (odenenToplam + girilenTutar);
+        document.getElementById("inp-odeme-tutar").value = yeniKalan > 0 ? yeniKalan.toFixed(2) : 0;
+        guncelleKalanTutar(toplamGereken);
+    }
+
+    function guncelleKalanTutar(toplam) {
+        const odenen = odemeler.reduce((acc, o) => acc + o.tutar, 0);
+        const kalan = toplam - odenen;
+        const txtKalan = document.getElementById("txt-kalan");
+        const btnBitir = document.getElementById("btn-satis-bitir");
+
+        txtKalan.innerText = kalan.toFixed(2) + " ₺";
+        if (kalan <= 0.5) {
+            txtKalan.innerText = "0.00 ₺ (TAMAM)";
+            txtKalan.classList.replace("text-danger", "text-success");
+            btnBitir.disabled = false;
+        } else {
+            txtKalan.classList.replace("text-success", "text-danger");
+            btnBitir.disabled = true;
+        }
+    }
+
+    async function satisiTamamla() {
+        const btn = document.getElementById("btn-satis-bitir");
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>İşleniyor...';
+
+        const genelToplam = parseFloat(document.getElementById("txt-genel-toplam").innerText.replace(' ₺', ''));
+        const araToplam = parseFloat(document.getElementById("txt-ara-toplam").innerText.replace(' ₺', ''));
+        const musteriId = document.getElementById("select-musteri").value;
+        const kampanyaOpt = document.getElementById("select-kampanya").options[document.getElementById("select-kampanya").selectedIndex];
+        const kampanyaId = kampanyaOpt.getAttribute("data-id");
+
+        const veri = { sepet: sepet, musteriId: musteriId || null, kampanyaId: kampanyaId || null, odemeler: odemeler, toplamTutar: genelToplam, iskontoTutar: araToplam - genelToplam };
+
+        try {
+            const res = await fetch('/api/satislar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(veri) });
+            const result = await res.json();
+
+            if (result.satisId) {
+                // 🖨️ SATIŞ BAŞARILI -> FİŞ OLUŞTUR VE YAZDIR
+                fisYazdir(result.satisKodu || `TS-S${result.satisId}`, araToplam, genelToplam, (araToplam - genelToplam));
+
+            } else { alert("Hata: " + result.error); btn.disabled = false; btn.innerHTML = 'SATIŞI TAMAMLA & FİŞ KES'; }
+        } catch (err) { console.error(err); alert("Sunucu Hatası"); btn.disabled = false; btn.innerHTML = 'SATIŞI TAMAMLA & FİŞ KES'; }
+    }
+
+    // --- FİŞ YAZDIRMA MOTORU ---
+    function fisYazdir(islemKodu, ara, genel, indirim) {
+        // Modal ve diğer ekranları gizle, sadece fişi göster
+        bootstrap.Modal.getInstance(document.getElementById('modalOdeme')).hide();
+        document.getElementById("page-content-wrapper").classList.add("d-none");
+        document.getElementById("sidebar-wrapper").classList.add("d-none");
+
+        const fisAlani = document.getElementById("fis-alani");
+        fisAlani.classList.remove("d-none");
+
+        // Fiş Bilgilerini Doldur
+        const simdi = new Date();
+        document.getElementById("fis-tarih").innerText = simdi.toLocaleDateString('tr-TR') + " " + simdi.toLocaleTimeString('tr-TR');
+        document.getElementById("fis-kodu").innerText = "Fiş No: " + islemKodu;
+
+        const urunTablo = document.getElementById("fis-urunler");
+        urunTablo.innerHTML = "";
+        sepet.forEach(s => {
+            urunTablo.innerHTML += `
+                <tr>
+                    <td style="padding: 3px 0;">${s.ad.substring(0, 18)}</td>
+                    <td style="text-align: center;">${s.adet}</td>
+                    <td style="text-align: right;">${(s.adet * s.fiyat).toFixed(2)} TL</td>
+                </tr>
+            `;
+            // Varsa IMEI numarasını da fişin altına not olarak ekle
+            if (s.seriNolar.length > 0) {
+                urunTablo.innerHTML += `<tr><td colspan="3" style="font-size: 9px; color: gray; padding-bottom: 3px;">IMEI: ${s.seriNolar.join(', ')}</td></tr>`;
+            }
+        });
+
+        document.getElementById("fis-ara").innerText = ara.toFixed(2) + " TL";
+        document.getElementById("fis-indirim").innerText = indirim.toFixed(2) + " TL";
+        document.getElementById("fis-toplam").innerText = genel.toFixed(2) + " TL";
+
+        // Yazdır komutunu tetikle
+        setTimeout(() => { window.print(); }, 500);
+
+        // Sepeti temizle ki yazdırdıktan sonra dönerse boş olsun
+        sepet = [];
+        localStorage.removeItem('park_sepet');
+    }
+
+    function parkEt() {
+        if (sepet.length === 0) return;
+        localStorage.setItem('park_sepet', JSON.stringify(sepet));
+        sepet = []; sepetiCiz(); parkKontrol();
+    }
+    function parkGeriYukle() {
+        const kayit = localStorage.getItem('park_sepet');
+        if (kayit) { if (sepet.length > 0 && !confirm("Mevcut sepet silinecek. Devam mı?")) return; sepet = JSON.parse(kayit); localStorage.removeItem('park_sepet'); sepetiCiz(); parkKontrol(); }
+    }
+    function parkKontrol() {
+        const kayit = localStorage.getItem('park_sepet');
+        const alertBox = document.getElementById("park-alert");
+        if (kayit) alertBox.classList.remove("d-none"); else alertBox.classList.add("d-none");
+    }
+    function sepetiTemizle() { if (confirm("Sepet boşaltılsın mı?")) { sepet = []; sepetiCiz(); barkodOdakla(); } }
+    function cikisYap() { localStorage.removeItem('kullanici'); window.location.href = 'login.html'; }
+
+    // --- OTOMATİK AKTİF MENÜ İŞARETLEYİCİ ---
+    const sayfaAdi = window.location.pathname.split("/").pop() || 'dashboard.html';
+    document.querySelectorAll('#sidebar-wrapper a').forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === sayfaAdi) link.classList.add('active');
+    });
+</script>
+
+</body>
+</html>

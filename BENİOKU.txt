@@ -1,0 +1,42 @@
+﻿============================================================
+   TEKNOSTOCK V1 - PROFESYONEL TEKNOLOJİ MAĞAZA YAZILIMI
+============================================================
+
+Bu yazılım, teknoloji mağazaları, telefoncular ve bilgisayarcılar için 
+stok takibi, seri no (IMEI) yönetimi ve gelişmiş satış (POS) işlemleri 
+için geliştirilmiştir.
+
+--- 1. GEREKSİNİMLER ---
+Bu yazılımı çalıştırmak için bilgisayarınızda veya sunucunuzda şunlar yüklü olmalıdır:
+- Node.js (LTS Sürümü önerilir)
+- MySQL Veritabanı (XAMPP önerilir)
+
+--- 2. KURULUM ADIMLARI ---
+Adım 1: Bu klasörü masaüstüne veya sunucunuza çıkarın.
+Adım 2: Klasörün içinde bir terminal (komut satırı) açın.
+Adım 3: Şu komutu yazarak gerekli paketleri yükleyin:
+        npm install
+
+Adım 4: Veritabanı Kurulumu:
+        - phpMyAdmin'e gidin (http://localhost/phpmyadmin)
+        - 'proje2' adında yeni bir veritabanı oluşturun.
+        - Klasördeki 'proje2.sql' dosyasını bu veritabanına "İçe Aktar" diyerek yükleyin.
+
+--- 3. BAŞLATMA ---
+Terminal ekranına şu komutu yazın:
+        node server.js
+
+Tarayıcınız otomatik olarak açılacaktır. Açılmazsa:
+http://localhost:3001 adresine gidin.
+
+--- 4. VARSAYILAN GİRİŞ BİLGİLERİ ---
+Kullanıcı Adı: admin
+Şifre        : 1234
+
+------------------------------------------------------------
+DESTEK VE İLETİŞİM
+tel:05452169639
+gmail:kilicburak293@gmail.com
+Kurulumda sorun yaşarsanız lütfen bizimle iletişime geçin.
+İyi satışlar dileriz!
+============================================================

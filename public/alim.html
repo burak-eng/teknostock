@@ -1,0 +1,273 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Cihaz Alım & Takas | TeknoStock V1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+        
+        #sidebar-wrapper { min-height: 100vh; width: 260px; background: linear-gradient(180deg, #2c3e50 0%, #000000 100%); position: fixed; top: 0; left: 0; z-index: 1000; }
+        #sidebar-wrapper .list-group-item { background: transparent; color: #adb5bd; border: none; padding: 16px 25px; transition: 0.3s; display: flex; align-items: center; }
+        #sidebar-wrapper .list-group-item:hover { background: rgba(255,255,255,0.1); color: #fff; transform: translateX(5px); }
+        #sidebar-wrapper .active { color: #fff; background: rgba(255,255,255,0.15); border-left: 4px solid #3498db; }
+        
+        #page-content-wrapper { margin-left: 260px; padding: 30px; width: calc(100% - 260px); }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+<div id="sidebar-wrapper">
+    <div class="sidebar-heading text-center py-4">
+        <h4 class="fw-bold text-white mb-0" style="letter-spacing: 1px;">
+            <i class="fas fa-microchip me-2"></i>TeknoStock <span class="badge bg-danger text-white small" style="font-size: 10px; vertical-align: top;">V1</span>
+        </h4>
+    </div>
+  <div class="list-group list-group-flush pt-3">
+    <a href="dashboard.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-pie me-3"></i>Özet Rapor</a>
+
+    <a href="pos.html" class="list-group-item list-group-item-action"><i class="fas fa-cash-register me-3"></i>Satış Ekranı (POS)</a>
+    <a href="index.html" class="list-group-item list-group-item-action"><i class="fas fa-box me-3"></i>Ürün Yönetimi</a>
+
+    <a href="alim.html" class="list-group-item list-group-item-action"><i class="fas fa-hand-holding-usd me-3"></i>Cihaz Alım (Takas)</a>
+    <a href="servis.html" class="list-group-item list-group-item-action"><i class="fas fa-tools me-3"></i>Teknik Servis</a>
+
+    <a href="satislar.html" class="list-group-item list-group-item-action"><i class="fas fa-history me-3"></i>Satış Geçmişi</a>
+    <a href="giderler.html" class="list-group-item list-group-item-action"><i class="fas fa-wallet me-3"></i>Giderler</a>
+
+    <a href="#" onclick="cikisYap()" class="list-group-item list-group-item-action text-danger mt-5"><i class="fas fa-power-off me-3"></i>Çıkış Yap</a>
+</div>
+</div>
+
+<div id="page-content-wrapper">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark">📱 İkinci El Cihaz Alım</h2>
+            <p class="text-muted">Müşteriden cihaz satın al, stoğa ekle ve sözleşme bas.</p>
+        </div>
+        <button class="btn btn-primary btn-lg shadow-sm" data-bs-toggle="modal" data-bs-target="#modalAlim">
+            <i class="fas fa-plus-circle me-2"></i>Cihaz Satın Al
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white py-3 fw-bold">📜 Son Alınan Cihazlar</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Cihaz Model</th>
+                        <th>Müşteri</th>
+                        <th>IMEI / Seri No</th>
+                        <th>Durum</th>
+                        <th class="text-end">Alış Fiyatı</th>
+                        <th class="text-end pe-4">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody id="alim-listesi">
+                    <tr><td colspan="6" class="text-center py-5">Yükleniyor...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalAlim" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">🤝 Cihaz Alım Formu</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="form-alim">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Cihaz Marka Model</label>
+                            <input type="text" id="inp-model" class="form-control" placeholder="Örn: iPhone 12 64GB" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">IMEI / Seri No</label>
+                            <input type="text" id="inp-imei" class="form-control" placeholder="Örn: 35468..." required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Kozmetik Durum</label>
+                            <select id="inp-durum" class="form-select">
+                                <option>Sıfır Kapalı Kutu</option>
+                                <option>10/10 (Hatası)</option>
+                                <option>10/9 (Kılcal Çizik)</option>
+                                <option>10/7 (Yıpranmış)</option>
+                                <option>Arızalı / Tamirlik</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-danger">Alış Fiyatı (₺)</label>
+                            <input type="number" id="inp-fiyat" class="form-control fw-bold border-danger" placeholder="0.00" required>
+                        </div>
+
+                        <hr>
+                        <h6 class="text-primary">👤 Müşteri Bilgileri (Sözleşme İçin)</h6>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label">Ad Soyad</label>
+                            <input type="text" id="inp-ad" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">TC Kimlik No</label>
+                            <input type="text" id="inp-tc" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Telefon</label>
+                            <input type="text" id="inp-tel" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-check me-2"></i>Satın Al ve Stoğa Ekle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        verileriGetir();
+    });
+
+    async function verileriGetir() {
+        const res = await fetch('/api/alimlar');
+        const data = await res.json();
+        
+        const tablo = document.getElementById("alim-listesi");
+        tablo.innerHTML = "";
+
+        data.forEach(item => {
+            const tarih = new Date(item.alim_tarihi).toLocaleDateString('tr-TR');
+            tablo.innerHTML += `
+                <tr>
+                    <td class="ps-4 fw-bold text-dark">${item.cihaz_model}</td>
+                    <td>${item.musteri_ad}<br><small class="text-muted">${item.tc_kimlik}</small></td>
+                    <td class="font-monospace text-primary">${item.imei}</td>
+                    <td><span class="badge bg-info text-dark">${item.kozmetik_durumu}</span></td>
+                    <td class="text-end fw-bold text-danger">-${item.alis_fiyati} ₺</td>
+                    <td class="text-end pe-4">
+                        <button onclick="sozlesmeBas('${item.musteri_ad}', '${item.tc_kimlik}', '${item.telefon}', '${item.cihaz_model}', '${item.imei}', '${item.alis_fiyati}')" class="btn btn-dark btn-sm">
+                            <i class="fas fa-file-contract me-1"></i>Sözleşme
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    document.getElementById("form-alim").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        
+        if(!confirm("Bu cihazı satın alıp STOĞA eklemek istediğinize emin misiniz?")) return;
+
+        const veri = {
+            musteri_ad: document.getElementById("inp-ad").value,
+            tc_kimlik: document.getElementById("inp-tc").value,
+            telefon: document.getElementById("inp-tel").value,
+            cihaz_model: document.getElementById("inp-model").value,
+            imei: document.getElementById("inp-imei").value,
+            alis_fiyati: document.getElementById("inp-fiyat").value,
+            kozmetik_durumu: document.getElementById("inp-durum").value
+        };
+
+        try {
+            const res = await fetch('/api/alim', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(veri)
+            });
+            const sonuc = await res.json();
+            
+            if(sonuc.success) {
+                alert("✅ İşlem Başarılı! Cihaz stoğa '2.EL' olarak eklendi.");
+                bootstrap.Modal.getInstance(document.getElementById('modalAlim')).hide();
+                e.target.reset();
+                verileriGetir();
+            } else {
+                alert("Hata: " + sonuc.error);
+            }
+        } catch(err) { console.error(err); }
+    });
+
+    // YASAL SÖZLEŞME YAZDIRMA (ÇOK ÖNEMLİ)
+    function sozlesmeBas(ad, tc, tel, model, imei, fiyat) {
+        let printWindow = window.open('', '', 'width=800,height=600');
+        const tarih = new Date().toLocaleDateString('tr-TR');
+        
+        printWindow.document.write(`
+            <html>
+            <head>
+                <title>Cihaz Alım Sözleşmesi</title>
+                <style>
+                    body { font-family: 'Times New Roman', serif; padding: 40px; }
+                    h2 { text-align: center; text-transform: uppercase; border-bottom: 2px solid #000; padding-bottom: 10px; }
+                    p { font-size: 14px; line-height: 1.5; }
+                    .box { border: 1px solid #000; padding: 15px; margin: 20px 0; background: #f9f9f9; }
+                    .row { display: flex; justify-content: space-between; margin-top: 40px; }
+                    .sign { width: 45%; border-top: 1px solid #000; padding-top: 10px; text-align: center; }
+                </style>
+            </head>
+            <body>
+                <h2>İKİNCİ EL CİHAZ ALIM SÖZLEŞMESİ</h2>
+                <p>İşbu sözleşme, aşağıda kimlik bilgileri yer alan <strong>SATICI (Müşteri)</strong> ile <strong>ALICI (TeknoStock Mağazası)</strong> arasında düzenlenmiştir.</p>
+                
+                <div class="box">
+                    <strong>SATICI BİLGİLERİ (Müşteri)</strong><br>
+                    Adı Soyadı: ${ad}<br>
+                    TC Kimlik No: ${tc}<br>
+                    Telefon: ${tel}
+                </div>
+
+                <div class="box">
+                    <strong>CİHAZ BİLGİLERİ</strong><br>
+                    Marka / Model: ${model}<br>
+                    IMEI / Seri No: ${imei}<br>
+                    Alış Fiyatı: ${fiyat} TL
+                </div>
+
+                <p><strong>BEYAN VE TAAHHÜT:</strong><br>
+                1. Satıcı, yukarıda özellikleri belirtilen cihazın kendisine ait olduğunu, çalıntı olmadığını beyan eder.<br>
+                2. Cihazın yasal yollardan elde edildiğini, doğabilecek her türlü hukuki ve cezai sorumluluğun kendisine ait olduğunu kabul eder.<br>
+                3. Alıcı (Firma), cihazı test ederek ve durumu görerek satın almıştır.</p>
+
+                <p>Tarih: ${tarih}</p>
+
+                <div class="row">
+                    <div class="sign">
+                        <strong>SATICI (MÜŞTERİ)</strong><br>
+                        (Okudum, Teslim Ettim)<br><br><br>İmza
+                    </div>
+                    <div class="sign">
+                        <strong>ALICI (FİRMA)</strong><br>
+                        (Teslim Aldım)<br><br><br>İmza / Kaşe
+                    </div>
+                </div>
+                <script>window.onload = function() { window.print(); }<\/script>
+            </body>
+            </html>
+        `);
+    }
+
+    function cikisYap() { localStorage.removeItem('kullanici'); window.location.href = 'login.html'; }
+    // --- OTOMATİK AKTİF MENÜ İŞARETLEYİCİ ---
+    const sayfaAdi = window.location.pathname.split("/").pop() || 'dashboard.html';
+    document.querySelectorAll('#sidebar-wrapper a').forEach(link => {
+        link.classList.remove('active'); // Önce hepsinden mavi şeridi sil
+        if (link.getAttribute('href') === sayfaAdi) {
+            link.classList.add('active'); // Sadece bulunduğun sayfanın linkini mavi yap
+        }
+    });
+</script>
+
+</body>
+</html>
